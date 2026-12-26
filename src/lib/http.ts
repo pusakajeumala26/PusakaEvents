@@ -60,8 +60,7 @@ type Bucket = { n: number; reset: number };
 const buckets = new Map<string, Bucket>();
 
 /**
- * Pembatas laju sederhana di memori. Di serverless tiap instance punya hitungan sendiri,
- * jadi ini hanya lapisan pelan-pelan; untuk perlindungan ketat pakai Upstash/Vercel Firewall.
+ * Pembatas laju di memori, dipakai sebagai default (mis. di test). Route API memakai versi database di ./rate-limit.
  */
 export function rateLimit(key: string, limit: number, windowMs: number) {
   const now = Date.now();

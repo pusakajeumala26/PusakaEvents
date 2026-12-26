@@ -159,3 +159,12 @@ model PortfolioConnection {
   lastTestNote String?
   updatedAt    DateTime  @updatedAt
 }
+
+/// Penghitung pembatas laju (key di-hash)
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

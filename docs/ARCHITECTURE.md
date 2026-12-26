@@ -28,7 +28,8 @@ Migrasi: `0001_init`, `0002_period_archive`, `0003_feedback_portfolio`.
 
 - Cookie JWT HS256: `pe_admin` (30 menit, dicabut lewat versi password), `pe_super` (15 menit), `pe_member` (14 hari).
 - Operasi tulis memeriksa same-origin.
-- Rate limit disimpan di memori per instance, jadi tidak berlaku lintas instance serverless.
+- Rate limit disimpan di database (tabel `RateLimit`, key di-hash), berlaku lintas instance.
+- Header CSP minimal (`frame-ancestors`, `object-src`, `base-uri`, `form-action`).
 
 ## Feedback dan MCP portfolio
 
@@ -76,7 +77,7 @@ Jeda eksponensial dengan jitter: 30 dtk, 2 mnt, 8 mnt, 32 mnt, 2 jam (maksimal 5
 
 ### Anti-spam dan privasi
 
-Honeypot, batas 3 kiriman per IP (di-hash) per 10 menit (di memori instance, jadi hanya pembatas ringan), checkbox persetujuan wajib, foto maksimal 2 MB (JPG/PNG/WebP, magic byte dicek lalu diubah ke WebP 256 px tanpa metadata). Log hanya mencatat kategori hasil, bukan key, isi, atau nama.
+Honeypot, batas 3 kiriman per IP (di-hash) per 10 menit (dihitung di database), checkbox persetujuan wajib, foto maksimal 2 MB (JPG/PNG/WebP, magic byte dicek lalu diubah ke WebP 256 px tanpa metadata). Log hanya mencatat kategori hasil, bukan key, isi, atau nama.
 
 ### Cron
 

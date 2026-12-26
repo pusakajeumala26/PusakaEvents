@@ -8,7 +8,7 @@
 ## Keputusan yang terlihat di kode
 
 - Neon untuk database dan object storage; bucket struk privat.
-- Anggota hasil impor belum punya password dan mengklaim akun dengan nomor teleponnya.
+- Anggota hasil impor belum punya password; klaim akun butuh nomor telepon dan kode aktivasi (terlihat admin di halaman detail anggota).
 - Feedback disimpan lokal dulu, lalu dikirim.
 
 ## Status
