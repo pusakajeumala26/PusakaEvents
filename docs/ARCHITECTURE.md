@@ -1,6 +1,38 @@
-# Feedback publik dan koneksi MCP portfolio
+# Arsitektur PusakaEvents
 
-## Alur
+Diturunkan dari kode pada `main` (commit e03a1cc). Konfigurasi produksi di Vercel/Neon **belum diverifikasi**.
+
+```text
+Browser / PWA
+  -> Next.js 15 (App Router, Vercel region sin1)
+       -> Neon PostgreSQL (Prisma 6)
+       -> Neon Object Storage, API S3, bucket privat `struk-kas`
+       -> MCP server portfolio (opsional, antrean feedback)
+Vercel Cron harian -> /api/cron/feedback
+```
+
+## Data (`prisma/schema.prisma`)
+
+| Model | Isi |
+| --- | --- |
+| Member | anggota, nomor unik per kode negara, hash password (boleh kosong untuk data impor), status `BELUM/MENUNGGU/TERVERIFIKASI/DITOLAK`, key struk |
+| MemberEvent | riwayat aktivitas anggota |
+| Setting | satu baris: nominal, target, rekening tujuan, hash password admin |
+| Period | arsip periode yang sudah ditutup |
+| Feedback | antrean masukan `QUEUED/SENT/FAILED` |
+| PortfolioConnection | URL MCP dan API key terenkripsi |
+
+Migrasi: `0001_init`, `0002_period_archive`, `0003_feedback_portfolio`.
+
+## Autentikasi (`src/lib/auth.ts`)
+
+- Cookie JWT HS256: `pe_admin` (30 menit, dicabut lewat versi password), `pe_super` (15 menit), `pe_member` (14 hari).
+- Operasi tulis memeriksa same-origin.
+- Rate limit disimpan di memori per instance, jadi tidak berlaku lintas instance serverless.
+
+## Feedback dan MCP portfolio
+
+### Alur
 
 1. Pengunjung membuka modal **Beri Feedback**: otomatis sekitar 3 detik setelah beranda dimuat (bisa dilewati; muncul lagi setiap halaman dimuat ulang) atau lewat menu samping. Halaman penuh `/masukan` tetap tersedia. Admin yang sedang masuk tidak diganggu modal otomatis.
 2. `POST /api/feedback` (multipart) memvalidasi isian, lalu **menyimpan ke database lebih dulu** (tabel `Feedback`, status `QUEUED`). Setelah respons dikirim (`after()`), server mencoba mengirim ke portfolio. Pengunjung tidak kehilangan masukan walau portfolio sedang bermasalah.
@@ -8,7 +40,7 @@
 
 Alamat tool: `submit_feedback` (nama, isi, rating, peran, project `PusakaEvents`, `idempotency_key`). Persetujuan, honeypot, dan foto tidak diteruskan (lihat Kontrak portfolio).
 
-## Pengaturan koneksi (super admin)
+### Pengaturan koneksi (super admin)
 
 Super Admin > **MCP Server** (Koneksi portfolio): URL MCP, API key, sakelar Tersambung/Terputus, tombol **Tes koneksi**, dan status terakhir (waktu, hasil, durasi, keterangan). Tidak ada environment variable untuk MCP.
 
@@ -17,7 +49,7 @@ Super Admin > **MCP Server** (Koneksi portfolio): URL MCP, API key, sakelar Ters
 - **Terputus**: feedback baru tetap tersimpan dan menunggu di antrean; tidak ada pengiriman. Sambungkan lagi untuk melanjutkan.
 - **Tes koneksi** memanggil `GET <URL MCP>/health` tanpa key lebih dulu (membedakan masalah jaringan/DNS dari masalah key), lalu `tools/list` dengan key untuk memeriksa auth. Keduanya baca saja, jadi tidak membuat testimoni. Jika `tools/list` kosong, key tidak punya scope `feedback:write`. Hasilnya juga menyebut field yang belum didukung tool.
 
-## Antrean dan penanganan error
+### Antrean dan penanganan error
 
 Kolom `Feedback`: `id`, `syncStatus` (`QUEUED`/`SENT`/`FAILED`), `attempts`, `lastError`, `nextAttemptAt`, `remoteId`. Kolom `uncertain` dari versi lama tidak dipakai lagi (dibiarkan agar tanpa migrasi). `lastError` berisi penyebab, atau `penyebab|ringkasan` (mis. `invalid|name: terlalu pendek`).
 
@@ -37,31 +69,31 @@ Penyebab dipetakan dari `error.data.code` yang dikirim server portfolio (status 
 
 Jeda eksponensial dengan jitter: 30 dtk, 2 mnt, 8 mnt, 32 mnt, 2 jam (maksimal 5 percobaan, lalu `FAILED`). Satu baris hanya dikirim oleh satu pemroses (klaim atomik dengan lease 60 detik), dan baris `SENT` tidak pernah dikirim lagi. Penyebab spesifik ditampilkan di daftar Feedback admin.
 
-## Kontrak portfolio
+### Kontrak portfolio
 
 - **Idempotency**: id feedback lokal dikirim sebagai `idempotency_key` di setiap pengiriman dan retry. Balasan `duplicate: true` berarti key itu sudah diterima dan dianggap **berhasil** (`SENT`). Karena itu tidak ada lagi status "pengiriman tidak pasti"; **Kirim ulang** di admin aman dan tanpa konfirmasi.
 - **Foto**: `avatar_url` hanya dikirim bila foto punya URL https publik yang permanen (maksimal 500 karakter, tanpa user:password). Foto profil disimpan di bucket privat Neon Object Storage dan hanya dibaca lewat route admin, jadi tidak punya URL publik permanen: `avatar_url` tidak dikirim dan portfolio menampilkan inisial.
 
-## Anti-spam dan privasi
+### Anti-spam dan privasi
 
 Honeypot, batas 3 kiriman per IP (di-hash) per 10 menit (di memori instance, jadi hanya pembatas ringan), checkbox persetujuan wajib, foto maksimal 2 MB (JPG/PNG/WebP, magic byte dicek lalu diubah ke WebP 256 px tanpa metadata). Log hanya mencatat kategori hasil, bukan key, isi, atau nama.
 
-## Cron
+### Cron
 
 Tambahkan `CRON_SECRET` (acak panjang) di environment Vercel agar Vercel Cron mengirim `Authorization: Bearer ...`. Tanpa itu, endpoint hanya bisa dipanggil admin yang sedang masuk. Jadwal harian dipilih agar cocok dengan paket Hobby.
 
-## Rotasi key
+### Rotasi key
 
 1. Buat key baru di pengelolaan MCP portfolio.
 2. Super Admin > MCP Server: tempel key baru, Simpan, lalu Tes koneksi.
 3. Cabut key lama di server portfolio.
 
 
-## Peran pengirim
+### Peran pengirim
 
 Peran dipilih dari daftar umum (Mahasiswa, Pelajar, Engineer, Desainer, Pengusaha, Pendidik, Profesional, Lainnya). Setelah dipilih muncul isian detail (misalnya jurusan dan kampus). Keduanya disimpan digabung di kolom `role` (contoh: `Mahasiswa - Teknik Komputer di Universitas Syiah Kuala`). Saat dikirim ke portfolio, `role` dipotong 80 karakter sesuai batas tool `submit_feedback`; data lengkap tetap di database.
 
 
-## Super Admin
+### Super Admin
 
 Menu **Super Admin** (MCP Server dan Security) tampil di sidebar untuk semua pengunjung dengan ikon gembok. Membukanya meminta `SUPER_ADMIN_PASSWORD` (terpisah dari password admin; login admin tidak membukanya). Sesi super admin berlaku 15 menit, bisa dikunci lewat tombol **Kunci super admin**, dan dicek di server pada setiap API terkait. Koneksi portfolio ada di tab MCP Server; ganti password admin ada di tab Security.
