@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { createMemberSession, hashPassword } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { assertSameOrigin, clientIp, formString, HttpError, json, rateLimit, route } from '@/lib/http';
+import { assertSameOrigin, clientIp, formString, HttpError, json, route } from '@/lib/http';
+import { rateLimit } from '@/lib/rate-limit';
 import { normalizeReceipt } from '@/lib/image-server';
 import { isUniqueViolation, parseMemberFields } from '@/lib/member-input';
 import { loadSettings } from '@/lib/settings';
@@ -15,7 +16,7 @@ export const maxDuration = 30;
 /** Pendaftaran anggota: data + password + struk sekaligus. Status awal: Menunggu verifikasi. */
 export const POST = route(async (req: Request) => {
   assertSameOrigin(req);
-  rateLimit(`register:${clientIp(req)}`, 10, 10 * 60_000);
+  await rateLimit(`register:${clientIp(req)}`, 10, 10 * 60_000);
 
   const settings = await loadSettings();
   if (!settings.registrationOpen) throw new HttpError(403, 'Pendaftaran sedang ditutup oleh admin.');

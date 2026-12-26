@@ -1,4 +1,4 @@
-import sharp from 'sharp';
+import sharp, { type Metadata } from 'sharp';
 import { MAX_RECEIPT_BYTES, MAX_RECEIPT_SIDE } from './constants';
 import { HttpError } from './http';
 
@@ -14,7 +14,7 @@ export async function normalizeReceipt(value: FormDataEntryValue | null): Promis
   const input = Buffer.from(await value.arrayBuffer());
   const opts = { failOn: 'error' as const, limitInputPixels: 40_000_000 };
 
-  let meta: sharp.Metadata;
+  let meta: Metadata;
   try {
     meta = await sharp(input, opts).metadata();
   } catch {

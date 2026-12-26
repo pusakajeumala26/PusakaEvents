@@ -8,6 +8,7 @@ import { StatusChip } from '@/components/HomeView';
 import { Ic } from '@/components/Ic';
 import { ReviewPanel } from '@/components/ReviewPanel';
 import { isAdmin } from '@/lib/auth';
+import { claimCode } from '@/lib/claim-code';
 import { db } from '@/lib/db';
 import { formatDateTime, initials, whatsappLink } from '@/lib/format';
 import { toEventView, toView } from '@/lib/members';
@@ -66,7 +67,13 @@ export default async function DetailPage({ params }: { params: Promise<{ id: str
                 <dt>Subjek</dt><dd>{m.subject || '-'}</dd>
                 <dt>Struk diunggah</dt><dd className="num">{m.receiptAt ? formatDateTime(m.receiptAt.toISOString()) : 'Belum'}</dd>
                 <dt>Akses anggota</dt><dd>{m.passwordHash ? 'Punya password' : 'Belum membuat password (impor admin)'}</dd>
+                {!m.passwordHash && (<><dt>Kode aktivasi</dt><dd className="num">{claimCode(m.id)}</dd></>)}
               </dl>
+              {!m.passwordHash && (
+                <a className="btn pri" style={{ alignSelf: 'flex-start' }} href={whatsappLink(m.countryCode, m.phone, `Halo ${m.name.split(' ')[0]}, kode aktivasi PusakaEvent kamu: ${claimCode(m.id)}. Buka "Buka data saya", isi nomor HP, lalu masukkan kode ini.`)} target="_blank" rel="noopener noreferrer">
+                  <Ic n="i-chat" />Kirim kode lewat WhatsApp
+                </a>
+              )}
             </section>
             <section className="card"><h2>Riwayat</h2>
               <ol className="tl">

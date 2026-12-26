@@ -205,6 +205,7 @@ export function OpenDataModal({ onClose }: { onClose: () => void }) {
   const [phone, setPhone] = useState('');
   const [pw, setPw] = useState('');
   const [needsPw, setNeedsPw] = useState(false);
+  const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -213,9 +214,10 @@ export function OpenDataModal({ onClose }: { onClose: () => void }) {
     setErr('');
     if (phone.replace(/\D/g, '').length < 8) return setErr('Nomor HP terlalu pendek.');
     if (!pw) return setErr(needsPw ? 'Buat password baru.' : 'Isi password.');
+    if (needsPw && !code.trim()) return setErr('Isi kode aktivasi dari admin.');
     setBusy(true);
     try {
-      const r = await postJson<{ needsPassword?: boolean; ok?: boolean }>('/api/me/login', needsPw ? { countryCode: cc, phone, newPassword: pw } : { countryCode: cc, phone, password: pw });
+      const r = await postJson<{ needsPassword?: boolean; ok?: boolean }>('/api/me/login', needsPw ? { countryCode: cc, phone, newPassword: pw, claimCode: code } : { countryCode: cc, phone, password: pw });
       if (r.needsPassword) {
         setNeedsPw(true);
         setPw('');
@@ -245,7 +247,7 @@ export function OpenDataModal({ onClose }: { onClose: () => void }) {
     >
       <form id="od-form" onSubmit={submit} noValidate style={{ display: 'contents' }}>
         <p className="sub">Masuk dengan nomor HP dan password yang kamu buat saat mendaftar untuk melihat status dan mengirim ulang struk.</p>
-        {needsPw && <div className="note neu" role="status"><Ic n="i-alert" /><div>Datamu didaftarkan oleh admin dan belum punya password. Buat password baru (minimal {PASSWORD_MIN} karakter) untuk melanjutkan.</div></div>}
+        {needsPw && <div className="note neu" role="status"><Ic n="i-alert" /><div>Datamu didaftarkan oleh admin dan belum punya password. Minta kode aktivasi ke bendahara, lalu buat password baru (minimal {PASSWORD_MIN} karakter).</div></div>}
         <div className="f">
           <label className="lbl" htmlFor="od-hp">No. HP / WhatsApp</label>
           <div className="row2">
@@ -253,6 +255,12 @@ export function OpenDataModal({ onClose }: { onClose: () => void }) {
             <input className={`inp num${err && !needsPw ? ' bad' : ''}`} id="od-hp" type="tel" inputMode="tel" value={phone} autoComplete="tel-national" placeholder="812 3456 7890" onChange={(e) => setPhone(e.target.value)} data-autofocus />
           </div>
         </div>
+        {needsPw && (
+          <div className="f">
+            <label className="lbl" htmlFor="od-code">Kode aktivasi</label>
+            <input className="inp num" id="od-code" value={code} autoComplete="one-time-code" autoCapitalize="characters" maxLength={12} onChange={(e) => setCode(e.target.value)} />
+          </div>
+        )}
         <div className="f">
           <label className="lbl" htmlFor="od-pw">{needsPw ? 'Password baru' : 'Password'}</label>
           <PasswordInput id="od-pw" value={pw} onChange={setPw} error={err} autoComplete={needsPw ? 'new-password' : 'current-password'} describedBy="od-e" />

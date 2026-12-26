@@ -1,6 +1,7 @@
 import { requireSelf } from '@/lib/auth';
 import { db } from '@/lib/db';
-import { assertSameOrigin, clientIp, HttpError, json, rateLimit, route } from '@/lib/http';
+import { assertSameOrigin, clientIp, HttpError, json, route } from '@/lib/http';
+import { rateLimit } from '@/lib/rate-limit';
 import { normalizeReceipt } from '@/lib/image-server';
 import { deleteObject, putReceipt } from '@/lib/storage';
 import { lockPeriodMutations } from '@/lib/period-lock';
@@ -11,7 +12,7 @@ export const maxDuration = 30;
 /** Anggota yang sudah masuk mengirim (ulang) struk. Status kembali ke Menunggu verifikasi. */
 export const POST = route(async (req: Request) => {
   assertSameOrigin(req);
-  rateLimit(`resubmit:${clientIp(req)}`, 15, 10 * 60_000);
+  await rateLimit(`resubmit:${clientIp(req)}`, 15, 10 * 60_000);
   const me = await requireSelf();
   if (me.status === 'TERVERIFIKASI') throw new HttpError(409, 'Struk kamu sudah terverifikasi. Tidak perlu dikirim lagi.');
 

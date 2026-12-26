@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
-import { assertSameOrigin, clientIp, HttpError, json, rateLimit, readJson, route } from '@/lib/http';
+import { assertSameOrigin, clientIp, HttpError, json, readJson, route } from '@/lib/http';
+import { rateLimit } from '@/lib/rate-limit';
 import { db } from '@/lib/db';
 import { deadlineFromInput } from '@/lib/members';
 import { requireSuperAdmin } from '@/lib/auth';
@@ -14,7 +15,7 @@ export const maxDuration = 60;
 export const POST = route(async (req: Request) => {
   assertSameOrigin(req);
   await requireSuperAdmin();
-  rateLimit(`period-close:${clientIp(req)}`, 4, 15 * 60_000);
+  await rateLimit(`period-close:${clientIp(req)}`, 4, 15 * 60_000);
   const input = periodCloseBody.parse(await readJson(req));
 
   try {
