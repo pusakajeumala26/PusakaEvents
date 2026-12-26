@@ -12,14 +12,14 @@ export const nameField = z
   .max(80, 'Nama terlalu panjang (maks. 80 huruf).')
   .transform(titleCase);
 
-export const countryField = z.enum(COUNTRY_CODES, { errorMap: () => ({ message: 'Pilih kode negara.' }) });
+export const countryField = z.enum(COUNTRY_CODES, { error: () => 'Pilih kode negara.' });
 
 export const phoneField = z
   .string()
   .transform(normalizePhone)
   .pipe(z.string().min(8, 'Nomor terlalu pendek. Contoh: 812 3456 7890.').max(15, 'Nomor terlalu panjang.'));
 
-export const genderField = z.enum(['L', 'P'], { errorMap: () => ({ message: 'Pilih gender.' }) });
+export const genderField = z.enum(['L', 'P'], { error: () => 'Pilih gender.' });
 
 export const subjectField = z.string().trim().max(SUBJECT_MAX, `Maksimal ${SUBJECT_MAX} karakter.`);
 
