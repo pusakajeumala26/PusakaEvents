@@ -78,7 +78,7 @@ Ambil `s3_endpoint` dan `region` dari balasannya. Isi ke env:
 | `SESSION_SECRET` | acak panjang: `openssl rand -base64 32` |
 | `CRON_SECRET` | (opsional) acak panjang untuk Vercel Cron feedback |
 
-URL dan API key MCP portfolio diatur super admin lewat menu Super Admin > MCP Server (disimpan terenkripsi di database), bukan lewat env. Lihat [docs/feedback.md](docs/feedback.md) untuk alur, antrean, privasi, serta rotasi key.
+URL dan API key MCP portfolio diatur super admin lewat menu Super Admin > MCP Server (disimpan terenkripsi di database), bukan lewat env. Lihat [docs/ARCHITECTURE.md#feedback-dan-mcp-portfolio](docs/ARCHITECTURE.md#feedback-dan-mcp-portfolio) untuk alur, antrean, privasi, serta rotasi key.
 
 Salin `.env.example` ke `.env.local` untuk dev lokal.
 
@@ -130,3 +130,13 @@ Arsip berisi `rekap.csv`, `anggota.json`, `ringkasan.json`, dan file struk pada 
 ## Lisensi
 
 Hak cipta (c) 2026 Pusaka Jeumala. All Rights Reserved. Lihat [LICENSE](LICENSE).
+
+## Dokumentasi
+
+- [ARCHITECTURE](docs/ARCHITECTURE.md)
+- [PRD](docs/PRD.md)
+- [SPEC](docs/SPEC.md)
+- [CONTEXT](docs/CONTEXT.md)
+- [DESIGN](docs/DESIGN.md)
+- [WORKFLOW](docs/WORKFLOW.md)
+- [CHECKPOINT](docs/CHECKPOINT.md)
